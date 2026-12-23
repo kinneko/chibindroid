@@ -4,7 +4,7 @@ Copyright 2026 kinneko
 This product includes software from chibi-runtime (https://github.com/simulacra-inc/chibi-runtime),
 licensed under the Apache License, Version 2.0:
 - crates core, tts, yomi and asr, used as dependencies (from the fork github.com/kinneko/chibi-runtime,
-  which adds a NEON kernel and multi-threaded rows to crates/core);
+  branch neon-mt-main, which adds a NEON kernel and multi-threaded rows to crates/core);
 - rust/src/frontend.rs and rust/src/engine.rs are ports to Rust of parts of its js/frontend.js and js/tts.mjs.
 
 The models (chibi-tts, chibi-yomi with words.tsv, chibi-asr by simulacra-inc, Apache License 2.0) are not

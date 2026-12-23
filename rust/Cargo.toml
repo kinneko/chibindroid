@@ -11,12 +11,13 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# chibi-runtime v0.4.0 (82d6303) with one commit on top: a NEON kernel and rows split over rayon in crates/core
-# (branch neon-mt of the fork). Back to simulacra-inc/chibi-runtime once that is merged there.
-chibi-core = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
-chibi-tts = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
-chibi-yomi = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
-chibi-asr = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
+# chibi-runtime's main after v0.4.0 (bb96ae2, the same crates as v0.4.0) with one commit on top: a NEON kernel and
+# linear_rows split over the caller's rayon pool in crates/core, native builds only (branch neon-mt-main of the fork).
+# Back to simulacra-inc/chibi-runtime if that is merged there.
+chibi-core = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
+chibi-tts = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
+chibi-yomi = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
+chibi-asr = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
 jni = { version = "0.21", default-features = false }
 rayon = "1"
 

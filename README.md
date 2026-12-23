@@ -108,8 +108,10 @@ scripts/fetch-models.sh            # into sample/src/main/assets/chibi
 ```
 
 Gradle runs `rust/build.sh`, which builds `libchibindroid.so` with Cargo for the ABIs in `gradle.properties`
-(`chibindroid.abis`). The Rust side depends on [kinneko/chibi-runtime](https://github.com/kinneko/chibi-runtime),
-chibi-runtime v0.4.0 with one commit that adds the NEON kernel and multi-threaded rows to `crates/core`.
+(`chibindroid.abis`). The Rust side depends on [kinneko/chibi-runtime](https://github.com/kinneko/chibi-runtime)
+(branch `neon-mt-main`): chibi-runtime after v0.4.0 with one commit that adds a NEON kernel and splits `linear_rows`
+over the caller's rayon pool in `crates/core`, for native builds only. The outputs are bit for bit those of
+chibi-runtime itself, at any number of threads.
 
 ## Tests
 

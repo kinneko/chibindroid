@@ -102,7 +102,7 @@ scripts/fetch-models.sh            # sample/src/main/assets/chibi に置く
 ./gradlew :chibindroid:assembleRelease
 ```
 
-Gradle が `rust/build.sh` を呼び、`gradle.properties` の `chibindroid.abis` にある ABI ごとに、Cargo で `libchibindroid.so` を作ります。Rust 側は [kinneko/chibi-runtime](https://github.com/kinneko/chibi-runtime) を使います。これは chibi-runtime v0.4.0 に、`crates/core` の NEON 版の計算とマルチスレッド化を足したコミットを 1 つ加えたものです。
+Gradle が `rust/build.sh` を呼び、`gradle.properties` の `chibindroid.abis` にある ABI ごとに、Cargo で `libchibindroid.so` を作ります。Rust 側は [kinneko/chibi-runtime](https://github.com/kinneko/chibi-runtime) の `neon-mt-main` ブランチを使います。これは v0.4.0 以降の chibi-runtime に、コミットを 1 つ加えたものです。そのコミットは `crates/core` に、NEON 版の計算と、`linear_rows` を呼び出し元の rayon のスレッドプールで並列に計算する処理を足します（ネイティブ向けのビルドだけ）。出力は、スレッド数によらず chibi-runtime そのものとビット単位で同じです。
 
 ## テスト
 
