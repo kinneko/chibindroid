@@ -1,0 +1,31 @@
+# libchibindroid.so: chibi-runtime's chibi-tts + chibi-yomi (speech) and chibi-asr (recognition) for Android over JNI.
+# Built by build.sh (called by the Gradle build of :chibindroid).
+[package]
+name = "chibindroid"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# chibi-runtime v0.4.0 (82d6303) with one commit on top: a NEON kernel and rows split over rayon in crates/core
+# (branch neon-mt of the fork). Back to simulacra-inc/chibi-runtime once that is merged there.
+chibi-core = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
+chibi-tts = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
+chibi-yomi = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
+chibi-asr = { git = "https://github.com/kinneko/chibi-runtime", rev = "6eeb791" }
+jni = { version = "0.21", default-features = false }
+rayon = "1"
+
+# A tool for checks on a host or the device: synthesis, readings, recognition.
+[[bin]]
+name = "chibi-cli"
+path = "src/bin/cli.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

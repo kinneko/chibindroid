@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+rust/target/
+rust/.cargo/
+# Models (fetched by scripts/fetch-models.sh)
+*.gguf
+words.tsv
