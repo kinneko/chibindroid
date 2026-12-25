@@ -30,6 +30,7 @@ val cargoBuild by tasks.registering(Exec::class) {
     description = "Builds libchibindroid.so with Cargo for ${abis.joinToString()}"
     val out = layout.buildDirectory.dir("rustJniLibs")
     inputs.dir(rustDir.resolve("src"))
+    inputs.dir(rustDir.resolve("lexibit-runtime"))
     inputs.files(rustDir.resolve("Cargo.toml"), rustDir.resolve("Cargo.lock"), rustDir.resolve("build.sh"))
     inputs.property("abis", abis)
     outputs.dir(out)

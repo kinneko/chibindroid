@@ -17,7 +17,7 @@ import java.io.File
  *   adb push <models> /data/local/tmp/chibi/
  *   adb shell am instrument -w -e models /data/local/tmp/chibi io.github.kinneko.chibindroid.test/androidx.test.runner.AndroidJUnitRunner
  *
- * Optional in that folder: reference.wav (chibi-cli speak of [TEXT], mio, CHIBI_SPEED=0.9 CHIBI_PITCH=-2), compared byte for byte;
+ * Optional in that folder: reference.wav (chibi-cli speak, with chibi-yomi, of [TEXT], mio, CHIBI_SPEED=0.9 CHIBI_PITCH=-2), compared byte for byte;
  * and WAV files named for what is said in them under asr/ (asr/今何時？.wav), recognised and compared.
  */
 @RunWith(AndroidJUnit4::class)
@@ -28,7 +28,7 @@ class OnDeviceTest {
 
     @Test fun speaks() {
         need(ChibiModels.TTS, ChibiModels.YOMI, ChibiModels.WORDS)
-        ChibiTts.open(dir, threads = 4).use { tts ->
+        ChibiTts.open(dir, ChibiReader.YOMI, threads = 4).use { tts ->
             assertEquals(listOf("yamato", "mio"), tts.voices)
             val t0 = System.nanoTime()
             val audio = tts.synthesizeAll(TEXT, tts.voiceIndex("mio"), 0.9f, -2f)
@@ -39,6 +39,17 @@ class OnDeviceTest {
             if (ref.canRead()) assertArrayEquals("same as chibi-cli", ref.readBytes(), ChibiAudio.toWav(audio, tts.sampleRate))
             assertEquals(listOf("こんにちは。", "今日はいい天気ですね。", "明日の会議は午後3時からです。"), ChibiTts.sentences(TEXT))
             assertTrue(tts.synthesizeReading("シンクレ'ット", "。").isNotEmpty())
+        }
+    }
+
+    @Test fun speaksWithLexiBit() {
+        need(ChibiModels.TTS, ChibiModels.DICTIONARY, ChibiModels.LEXIBIT)
+        ChibiTts.open(dir, threads = 4).use { tts ->
+            val t0 = System.nanoTime()
+            val audio = tts.synthesizeAll(TEXT, tts.voiceIndex("mio"), 0.9f, -2f)
+            Log.i(TAG, "speech (LexiBit-Yomi): ${audio.size} samples in ${(System.nanoTime() - t0) / 1_000_000} ms")
+            assertTrue(audio.size > tts.sampleRate)
+            assertTrue(tts.describe("会議は1/4に開催。").contains("i ch i g a ts u"))
         }
     }
 

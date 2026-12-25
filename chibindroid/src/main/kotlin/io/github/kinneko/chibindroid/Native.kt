@@ -8,6 +8,8 @@ internal object Native {
 
     @JvmStatic external fun ttsOpen(voice: ByteArray, yomi: ByteArray, words: String?, threads: Int): Long
     @JvmStatic external fun ttsOpenFiles(voice: String, yomi: String, words: String?, threads: Int): Long
+    @JvmStatic external fun ttsOpenLexiBit(voice: ByteArray, dictionary: ByteArray, model: ByteArray, threads: Int): Long
+    @JvmStatic external fun ttsOpenLexiBitFiles(voice: String, dictionary: String, model: String, threads: Int): Long
     @JvmStatic external fun ttsClose(handle: Long)
     @JvmStatic external fun ttsSampleRate(handle: Long): Int
     @JvmStatic external fun ttsVoices(handle: Long): Array<String>

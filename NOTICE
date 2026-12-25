@@ -7,7 +7,16 @@ licensed under the Apache License, Version 2.0:
   branch neon-mt-main, which adds a NEON kernel and multi-threaded rows to crates/core);
 - rust/src/frontend.rs and rust/src/engine.rs are ports to Rust of parts of its js/frontend.js and js/tts.mjs.
 
-The models (chibi-tts, chibi-yomi with words.tsv, chibi-asr by simulacra-inc, Apache License 2.0) are not
-included; they are downloaded from https://huggingface.co/simulacra-inc.
+and from LexiBit-Yomi (https://github.com/sizumita/lexibit-yomi) by sizumita, licensed under the Apache License,
+Version 2.0:
+- rust/lexibit-runtime is its runtime crate, changed to use NEON on aarch64; its NOTICE.txt says what its tables were
+  made from;
+- rust/src/lexibit.rs is a port to Rust of runtime/bridge.mjs of its package chibi-runtime-lexibit.
 
-chibindroid is not affiliated with or endorsed by simulacra-inc.
+The models are not included; they are downloaded from Hugging Face:
+- chibi-tts, chibi-yomi with words.tsv and chibi-asr by simulacra-inc, Apache License 2.0
+  (https://huggingface.co/simulacra-inc);
+- the dictionary and model of LexiBit-Yomi by sizumita, CC BY-SA 4.0
+  (https://huggingface.co/sizumita/lexibit-yomi). An app that ships them must credit them.
+
+chibindroid is not affiliated with or endorsed by simulacra-inc or sizumita.

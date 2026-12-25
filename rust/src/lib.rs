@@ -1,4 +1,4 @@
-//! libchibindroid.so: chibi-runtime's chibi-tts + chibi-yomi (speech) and chibi-asr (recognition) for Android, through
+//! libchibindroid.so: chibi-runtime's chibi-tts, read by LexiBit-Yomi or chibi-yomi (speech), and chibi-asr (recognition) for Android, through
 //! the JNI of `io.github.kinneko.chibindroid.Native`. The Kotlin classes ChibiTts and ChibiAsr are the API; this is
 //! their back end.
 //!
@@ -8,6 +8,7 @@
 pub mod asr;
 pub mod engine;
 pub mod frontend;
+pub mod lexibit;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -16,7 +17,7 @@ use jni::objects::{JByteArray, JClass, JFloatArray, JObject, JString};
 use jni::sys::{jfloat, jfloatArray, jint, jlong, jobjectArray, jstring};
 
 use crate::asr::Asr;
-use crate::engine::{Aligned, Engine};
+use crate::engine::{Aligned, Engine, Reader};
 
 const EXCEPTION: &str = "io/github/kinneko/chibindroid/ChibiException";
 
@@ -101,7 +102,7 @@ pub extern "system" fn Java_io_github_kinneko_chibindroid_Native_ttsOpen<'l>(
         let v = bytes(env, &voice)?;
         let y = bytes(env, &yomi)?;
         let w = optional(env, &words)?;
-        Ok(handle(Engine::open(v, y, w.as_deref(), threads.max(0) as usize)?))
+        Ok(handle(Engine::open(v, Reader::yomi(y, w.as_deref())?, threads.max(0) as usize)?))
     })
 }
 
@@ -118,7 +119,36 @@ pub extern "system" fn Java_io_github_kinneko_chibindroid_Native_ttsOpenFiles<'l
             Some(p) => Some(std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?),
             None => None,
         };
-        Ok(handle(Engine::open(v, y, w.as_deref(), threads.max(0) as usize)?))
+        Ok(handle(Engine::open(v, Reader::yomi(y, w.as_deref())?, threads.max(0) as usize)?))
+    })
+}
+
+/// ttsOpenLexiBit(voice, dictionary, model: ByteArray, threads): Long
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_kinneko_chibindroid_Native_ttsOpenLexiBit<'l>(
+    mut env: JNIEnv<'l>, _: JClass<'l>, voice: JByteArray<'l>, dictionary: JByteArray<'l>, model: JByteArray<'l>, threads: jint,
+) -> jlong {
+    guarded(&mut env, 0, |env| {
+        let v = bytes(env, &voice)?;
+        let d = env.convert_byte_array(&dictionary).map_err(|e| e.to_string())?;
+        let m = env.convert_byte_array(&model).map_err(|e| e.to_string())?;
+        Ok(handle(Engine::open(v, Reader::lexibit(&d, &m)?, threads.max(0) as usize)?))
+    })
+}
+
+/// ttsOpenLexiBitFiles(voicePath, dictionaryPath, modelPath: String, threads): Long
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_kinneko_chibindroid_Native_ttsOpenLexiBitFiles<'l>(
+    mut env: JNIEnv<'l>, _: JClass<'l>, voice: JString<'l>, dictionary: JString<'l>, model: JString<'l>, threads: jint,
+) -> jlong {
+    guarded(&mut env, 0, |env| {
+        let v = Aligned::read(&string(env, &voice)?)?;
+        let mut read = |s: &JString| {
+            let p = string(env, s)?;
+            std::fs::read(&p).map_err(|e| format!("{p}: {e}"))
+        };
+        let (d, m) = (read(&dictionary)?, read(&model)?);
+        Ok(handle(Engine::open(v, Reader::lexibit(&d, &m)?, threads.max(0) as usize)?))
     })
 }
 

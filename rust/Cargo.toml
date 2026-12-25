@@ -1,8 +1,8 @@
-# libchibindroid.so: chibi-runtime's chibi-tts + chibi-yomi (speech) and chibi-asr (recognition) for Android over JNI.
+# libchibindroid.so: chibi-runtime's chibi-tts with LexiBit-Yomi or chibi-yomi (speech) and chibi-asr (recognition) for Android over JNI.
 # Built by build.sh (called by the Gradle build of :chibindroid).
 [package]
 name = "chibindroid"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -11,13 +11,15 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# chibi-runtime's main after v0.4.0 (bb96ae2, the same crates as v0.4.0) with one commit on top: a NEON kernel and
+# chibi-runtime 0.6.0 (its main at 5108208) with one commit of the fork's: a NEON kernel and
 # linear_rows split over the caller's rayon pool in crates/core, native builds only (branch neon-mt-main of the fork).
 # Back to simulacra-inc/chibi-runtime if that is merged there.
-chibi-core = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
-chibi-tts = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
-chibi-yomi = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
-chibi-asr = { git = "https://github.com/kinneko/chibi-runtime", rev = "9080ce3" }
+chibi-core = { git = "https://github.com/kinneko/chibi-runtime", rev = "51b045e" }
+chibi-tts = { git = "https://github.com/kinneko/chibi-runtime", rev = "51b045e" }
+chibi-yomi = { git = "https://github.com/kinneko/chibi-runtime", rev = "51b045e" }
+chibi-asr = { git = "https://github.com/kinneko/chibi-runtime", rev = "51b045e" }
+# LexiBit-Yomi's runtime, with NEON kernels (see its README.md).
+lexibit-runtime = { path = "lexibit-runtime" }
 jni = { version = "0.21", default-features = false }
 rayon = "1"
 

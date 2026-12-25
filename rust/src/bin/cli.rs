@@ -1,24 +1,30 @@
 //! Checks of chibindroid's Rust side on a host or on the device (as a plain executable). Text comes from stdin, already in NFKC.
+//! <reader> is two files: LexiBit-Yomi's <dictionary.lyx> <model.lbq>, or chibi-yomi's <yomi.gguf> <words.tsv>.
 //! CHIBI_THREADS sets the threads of the matrix products (default: one a core); CHIBI_SPEED (default 1) and
 //! CHIBI_PITCH (semitones, default 0) the voice's pace and pitch.
 //!
-//!   chibi-cli describe <voice.gguf> <yomi.gguf> <words.tsv>          a line in -> its sentences and what the model reads
-//!   chibi-cli speak <voice.gguf> <yomi.gguf> <words.tsv> <voice> <out.wav>   all of stdin -> one 16-bit WAV, with timings
-//!   chibi-cli bench <voice.gguf> <yomi.gguf> <words.tsv> <voice>     a line a sentence -> time and real-time factor
+//!   chibi-cli describe <voice.gguf> <reader>          a line in -> its sentences and what the model reads
+//!   chibi-cli speak <voice.gguf> <reader> <voice> <out.wav>   all of stdin -> one 16-bit WAV, with timings
+//!   chibi-cli bench <voice.gguf> <reader> <voice>     a line a sentence -> time and real-time factor
 //!   chibi-cli asr <asr.gguf> <file.wav>...      16-bit mono WAVs (any rate, resampled to 16 kHz) -> text and time
 use std::io::{BufRead, Read, Write};
 use std::time::Instant;
 
 use chibindroid::asr::Asr;
-use chibindroid::engine::{Aligned, Engine};
+use chibindroid::engine::{Aligned, Engine, Reader};
 use chibindroid::frontend::{finished, sentences};
 
 fn open(args: &[String]) -> Engine {
     let read = |p: &str| Aligned::read(p).unwrap_or_else(|e| panic!("{e}"));
-    let words = std::fs::read_to_string(&args[2]).expect("words.tsv");
     let t = Instant::now();
     let threads = std::env::var("CHIBI_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
-    let e = Engine::open(read(&args[0]), read(&args[1]), Some(&words), threads).expect("open");
+    let file = |p: &str| std::fs::read(p).unwrap_or_else(|e| panic!("{p}: {e}"));
+    let reader = if args[1].ends_with(".lyx") {
+        Reader::lexibit(&file(&args[1]), &file(&args[2]))
+    } else {
+        Reader::yomi(read(&args[1]), Some(&String::from_utf8(file(&args[2])).expect("words.tsv")))
+    };
+    let e = Engine::open(read(&args[0]), reader.expect("reader"), threads).expect("open");
     eprintln!("opened in {} ms; voices {:?}; {} Hz", t.elapsed().as_millis(), e.voices(), e.sample_rate());
     e
 }
@@ -155,7 +161,7 @@ fn main() {
             println!("TOTAL\t{total_ms:.0} ms\t{total_s:.2} s\tRTF {:.3}", total_ms / 1000.0 / total_s.max(1e-9));
         }
         _ => {
-            eprintln!("usage: chibi-cli describe|speak|bench <voice.gguf> <yomi.gguf> <words.tsv> [voice] [out.wav] | asr <asr.gguf> <wav>...");
+            eprintln!("usage: chibi-cli describe|speak|bench <voice.gguf> <reader> [voice] [out.wav] | asr <asr.gguf> <wav>...");
             std::process::exit(2);
         }
     }

@@ -1,19 +1,19 @@
 # chibindroid
 
-[chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) の**非公式**な Android 用ライブラリです。端末の中だけで、日本語の音声合成（chibi-tts と chibi-yomi）と音声認識（chibi-asr）を行います。中身は Rust で、Kotlin の小さな API から使います。モデルを置いた後は、ネットワークを使いません。
+[chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) の**非公式**な Android 用ライブラリです。端末の中だけで、日本語の音声合成（chibi-tts。読みは [LexiBit-Yomi](https://github.com/sizumita/lexibit-yomi) か chibi-yomi）と音声認識（chibi-asr）を行います。中身は Rust で、Kotlin の小さな API から使います。モデルを置いた後は、ネットワークを使いません。
 
 [English](README.md)
 
 - 音声合成: 日本語の文章（少しの英単語を含む）を、文ごとに 24 kHz の音声にします。声は `yamato` と `mio` の 2 種類で、速さと高さを変えられます。
 - 音声認識: 16 kHz の発話 1 つを、日本語の文章とカタカナの読みにします。
-- 結果は chibi-runtime v0.4.0 と同じです。文の分け方とモデルへの入力は、JavaScript 版と 2,053 文で一致を確かめました。音声は、スレッド数を変えてもビット単位で同じです。
-- 本体は約 0.9 MB の `.so` 1 つです（arm64-v8a）。モデル（46 MB）は含みません。
+- 結果は chibi-runtime と同じです。chibi-yomi では、文の分け方とモデルへの入力が v0.4.0 の JavaScript 版と 2,053 文で一致しました。LexiBit-Yomi では、読みとアクセントが chibi-runtime-lexibit 0.1.1 と 496 文で一致しました。音声は、スレッド数を変えてもビット単位で同じです。
+- 本体は約 1.6 MB の `.so` 1 つです（arm64-v8a）。モデル（49 MB）は含みません。
 
-chibindroid は simulacra-inc とは関係がなく、同社の承認も受けていません。
+chibindroid は simulacra-inc、sizumita とは関係がなく、承認も受けていません。
 
 ## 速さ
 
-THINKLET（Android 8.1、Snapdragon、1.8 GHz × 8 コア）、int8 モデル、スレッド数は既定（コアの数だけ）:
+THINKLET（Android 8.1、Snapdragon、1.8 GHz × 8 コア）、int8 モデル、スレッド数は既定（コアの数だけ）。chibindroid 0.1.0（chibi-yomi）で測った値です。LexiBit-Yomi ではまだ測っていません。
 
 - 音声合成: 実時間比 0.25（23 秒の音声を 5.8 秒で作成）。最初の文は 0.2〜1.4 秒でできます。
 - 音声認識: 実時間比 0.36（2 秒のコマンドを約 0.7 秒で認識）。
@@ -40,13 +40,15 @@ dependencies { implementation(project(":chibindroid")) }
 アプリの assets に入れて（`scripts/fetch-models.sh app/src/main/assets/chibi`）`ChibiModels.fromAssets(context)` を呼ぶか、端末で `ChibiModels.download(dir)` でダウンロードします。`fromAssets` は、最初に一度だけアプリのフォルダにコピーします。`download` には INTERNET 権限が必要で、ファイルごとに SHA-256 を確かめます。
 
 使わないものは省けます。
-- 音声合成: `chibi-tts-int8.gguf`、`chibi-yomi-int8.gguf`、`words.tsv`
+- 音声合成: `chibi-tts-int8.gguf` と、どちらかの読み手のファイル
+  - LexiBit-Yomi: `dictionary.lyx`、`lexibit-yomi-standard.lbq`（**CC BY-SA 4.0**。アプリに入れて配る場合は、sizumita の LexiBit-Yomi であることとライセンスへのリンクを表示し、`lexibit-yomi-NOTICE.txt` も付けてください）
+  - chibi-yomi: `chibi-yomi-int8.gguf`、`words.tsv`（Apache-2.0）
 - 音声認識: `chibi-asr-int8.gguf`
 
 assets に入れる場合は、最初のコピーが速くなるよう、圧縮しない設定にします。
 
 ```kotlin
-android { androidResources { noCompress += listOf("gguf", "tsv") } }
+android { androidResources { noCompress += listOf("gguf", "tsv", "lyx", "lbq") } }
 ```
 
 ### 3. 話す
@@ -64,7 +66,9 @@ tts.close()
 
 - `synthesize(sentence)`: 1 文を音声にします。
 - `synthesizeAll(text)`: 文章全体を 1 つの音声にします。
-- `synthesizeReading("シンクレ'ット")`: アクセント記号付きのカナを読みます。chibi-yomi が読み間違える言葉に使います。
+- `synthesizeReading("シンクレ'ット")`: アクセント記号付きのカナを読みます。読み手が読み間違える言葉に使います。
+
+`ChibiTts.open(dir)` は、フォルダに LexiBit-Yomi のファイルがあれば LexiBit-Yomi で、なければ chibi-yomi で読みます。選ぶ場合は `ChibiTts.open(dir, ChibiReader.YOMI)` のように、`ChibiReader.LEXIBIT` か `ChibiReader.YOMI` を渡します。
 
 ### 4. 認識する
 
@@ -102,7 +106,7 @@ scripts/fetch-models.sh            # sample/src/main/assets/chibi に置く
 ./gradlew :chibindroid:assembleRelease
 ```
 
-Gradle が `rust/build.sh` を呼び、`gradle.properties` の `chibindroid.abis` にある ABI ごとに、Cargo で `libchibindroid.so` を作ります。Rust 側は [kinneko/chibi-runtime](https://github.com/kinneko/chibi-runtime) の `neon-mt-main` ブランチを使います。これは v0.4.0 以降の chibi-runtime に、コミットを 1 つ加えたものです。そのコミットは `crates/core` に、NEON 版の計算と、`linear_rows` を呼び出し元の rayon のスレッドプールで並列に計算する処理を足します（ネイティブ向けのビルドだけ）。出力は、スレッド数によらず chibi-runtime そのものとビット単位で同じです。
+Gradle が `rust/build.sh` を呼び、`gradle.properties` の `chibindroid.abis` にある ABI ごとに、Cargo で `libchibindroid.so` を作ります。Rust 側は [kinneko/chibi-runtime](https://github.com/kinneko/chibi-runtime) の `neon-mt-main` ブランチを使います。これは chibi-runtime 0.6.0 に、コミットを 1 つ加えたものです。そのコミットは `crates/core` に、NEON 版の計算と、`linear_rows` を呼び出し元の rayon のスレッドプールで並列に計算する処理を足します（ネイティブ向けのビルドだけ）。出力は、スレッド数によらず chibi-runtime そのものとビット単位で同じです。`rust/lexibit-runtime` は、LexiBit-Yomi の実行部に NEON 版の計算を加えたものです（同じ場所の README を参照）。
 
 ## テスト
 
@@ -112,4 +116,4 @@ Gradle が `rust/build.sh` を呼び、`gradle.properties` の `chibindroid.abis
 
 ## ライセンス
 
-Apache License 2.0（`LICENSE` と `NOTICE` を参照）。モデルは simulacra-inc のもので、こちらも Apache License 2.0 です。
+Apache License 2.0（`LICENSE` と `NOTICE` を参照）。chibi のモデルは simulacra-inc のもので、こちらも Apache License 2.0 です。LexiBit-Yomi の辞書とモデルは sizumita のもので、CC BY-SA 4.0 です。

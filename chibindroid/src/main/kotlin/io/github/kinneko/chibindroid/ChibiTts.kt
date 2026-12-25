@@ -5,7 +5,8 @@ import java.io.File
 import java.text.Normalizer
 
 /**
- * Japanese text to speech on the device: chibi-tts reads what chibi-yomi makes of the text (chibi-runtime's Speaker).
+ * Japanese text to speech on the device: chibi-tts speaks what LexiBit-Yomi or chibi-yomi ([ChibiReader])
+ * makes of the text (chibi-runtime's Speaker).
  *
  * ```
  * val tts = ChibiTts.open(ChibiModels.fromAssets(context))
@@ -59,7 +60,7 @@ class ChibiTts private constructor(private var handle: Long) : Closeable {
 
     /**
      * A reading in katakana or hiragana with accent marks (' after the mora where the pitch falls, / between phrases,
-     * _ for a pause), for words chibi-yomi reads wrongly; [sentence] gives the final mark (。？！).
+     * _ for a pause), for words the reader gets wrong; [sentence] gives the final mark (。？！).
      */
     @Synchronized
     fun synthesizeReading(reading: String, sentence: String = "。", voice: Int = 0, speed: Float = 1f, semitones: Float = 0f): FloatArray =
@@ -88,15 +89,40 @@ class ChibiTts private constructor(private var handle: Long) : Closeable {
         fun open(voice: File, yomi: File, words: File?, threads: Int = 0): ChibiTts =
             ChibiTts(Native.ttsOpenFiles(voice.absolutePath, yomi.absolutePath, words?.absolutePath, threads))
 
-        /** The models from a folder holding [ChibiModels.TTS], [ChibiModels.YOMI] and (if there) [ChibiModels.WORDS]. */
+        /** chibi-tts read by LexiBit-Yomi, from files: the voice, dictionary.lyx and a model (.lbq). */
         @JvmStatic
-        fun open(dir: File, threads: Int = 0): ChibiTts =
-            open(File(dir, ChibiModels.TTS), File(dir, ChibiModels.YOMI), File(dir, ChibiModels.WORDS).takeIf { it.isFile }, threads)
+        fun openLexiBit(voice: File, dictionary: File, model: File, threads: Int = 0): ChibiTts =
+            ChibiTts(Native.ttsOpenLexiBitFiles(voice.absolutePath, dictionary.absolutePath, model.absolutePath, threads))
+
+        /**
+         * The models from a folder holding [ChibiModels.TTS] and the files of a [ChibiReader]: LexiBit-Yomi if both of
+         * its files are there, else chibi-yomi.
+         */
+        @JvmStatic
+        fun open(dir: File, threads: Int = 0): ChibiTts {
+            val lexibit = File(dir, ChibiModels.DICTIONARY).isFile && File(dir, ChibiModels.LEXIBIT).isFile
+            return open(dir, if (lexibit) ChibiReader.LEXIBIT else ChibiReader.YOMI, threads)
+        }
+
+        /** The models from a folder holding [ChibiModels.TTS] and the files of [reader]. */
+        @JvmStatic
+        fun open(dir: File, reader: ChibiReader, threads: Int = 0): ChibiTts {
+            val voice = File(dir, ChibiModels.TTS)
+            return when (reader) {
+                ChibiReader.LEXIBIT -> openLexiBit(voice, File(dir, ChibiModels.DICTIONARY), File(dir, ChibiModels.LEXIBIT), threads)
+                ChibiReader.YOMI -> open(voice, File(dir, ChibiModels.YOMI), File(dir, ChibiModels.WORDS).takeIf { it.isFile }, threads)
+            }
+        }
 
         /** The models from memory (copied; the arrays may be dropped afterwards). */
         @JvmStatic
         fun open(voice: ByteArray, yomi: ByteArray, words: String?, threads: Int = 0): ChibiTts =
             ChibiTts(Native.ttsOpen(voice, yomi, words, threads))
+
+        /** chibi-tts read by LexiBit-Yomi, from memory (copied). */
+        @JvmStatic
+        fun openLexiBit(voice: ByteArray, dictionary: ByteArray, model: ByteArray, threads: Int = 0): ChibiTts =
+            ChibiTts(Native.ttsOpenLexiBit(voice, dictionary, model, threads))
 
         /** [text]'s sentences as [speak] reads them (a final 。 is added when the text has no final mark). */
         @JvmStatic

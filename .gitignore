@@ -9,3 +9,6 @@ rust/.cargo/
 # Models (fetched by scripts/fetch-models.sh)
 *.gguf
 words.tsv
+*.lyx
+*.lbq
+lexibit-yomi-NOTICE.txt

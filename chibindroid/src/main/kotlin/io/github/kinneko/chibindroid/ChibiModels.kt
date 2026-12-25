@@ -8,15 +8,20 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * The model files and where to get them. chibindroid does not ship them (46 MB in all): put them in the app's assets
+ * The model files and where to get them. chibindroid does not ship them (49 MB in all): put them in the app's assets
  * (scripts/fetch-models.sh) and use [fromAssets], or fetch them on the device with [download].
  *
- * They are simulacra-inc's int8 models on Hugging Face, at the revisions chibi-runtime v0.4.0 pins (Apache-2.0).
+ * They are simulacra-inc's int8 models on Hugging Face, at the revisions chibi-runtime 0.6.0 pins (Apache-2.0), and the
+ * dictionary and standard model of sizumita's LexiBit-Yomi, at the revision chibi-runtime-lexibit 0.1.1 pins
+ * (CC BY-SA 4.0: an app that ships them must credit it; [LEXIBIT_NOTICE] says what they were made from).
  */
 object ChibiModels {
     const val TTS = "chibi-tts-int8.gguf"
     const val YOMI = "chibi-yomi-int8.gguf"
     const val WORDS = "words.tsv"
+    const val DICTIONARY = "dictionary.lyx"
+    const val LEXIBIT = "lexibit-yomi-standard.lbq"
+    const val LEXIBIT_NOTICE = "lexibit-yomi-NOTICE.txt"
     const val ASR = "chibi-asr-int8.gguf"
 
     /** One file: its name here, where it comes from, and its SHA-256. */
@@ -24,16 +29,36 @@ object ChibiModels {
 
     private fun hf(repo: String, rev: String, path: String) = "https://huggingface.co/simulacra-inc/$repo/resolve/$rev/$path"
 
-    /** For speech ([ChibiTts]). */
-    @JvmField
-    val SPEECH = listOf(
+    private fun lexibit(path: String) =
+        "https://huggingface.co/sizumita/lexibit-yomi/resolve/914dcb443df73823dca5252a6bb9c82f0a2f37f8/$path"
+
+    private val VOICE =
         ModelFile(TTS, hf("chibi-tts", "f1d97065f3bd87586e2af41aef24e9acc8569c95", "chibi-runtime/$TTS"),
-            "38b778d93e4defa6567f4ecf976be129b7e39ae456b16996d4a2fe670a248b66", 5050656),
+            "38b778d93e4defa6567f4ecf976be129b7e39ae456b16996d4a2fe670a248b66", 5050656)
+
+    /** For speech ([ChibiTts]) with [ChibiReader.YOMI]. */
+    @JvmField
+    val SPEECH_YOMI = listOf(
+        VOICE,
         ModelFile(YOMI, hf("chibi-yomi", "d76d99c3c193db5bdd3086cb1723e80fb70749fd", "chibi-runtime/$YOMI"),
             "340682bf27f951d72f36e963c93589c1267a05eaee698f82f9c539dc345feebc", 11232544),
         ModelFile(WORDS, hf("chibi-yomi", "d76d99c3c193db5bdd3086cb1723e80fb70749fd", WORDS),
             "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e", 193974),
     )
+
+    /** For speech ([ChibiTts]) with [ChibiReader.LEXIBIT]. */
+    @JvmField
+    val SPEECH_LEXIBIT = listOf(
+        VOICE,
+        ModelFile(DICTIONARY, lexibit(DICTIONARY), "968e86e304f2edef87adc0f652966123e8b8c186a2e820d03a4a62e1d84c3227", 1303632),
+        ModelFile(LEXIBIT, lexibit("lexibit-runtime/$LEXIBIT"),
+            "c54e65bdde37b5b2a77fb59edcc6d6e4f55dc70513617a3023a87587eec7cd03", 1397404),
+        ModelFile(LEXIBIT_NOTICE, lexibit("NOTICE.txt"), "cffa0f6c87a338cf903853da8af78060aeaaedf610904e4e3d1a44695a29f2b5", 73958),
+    )
+
+    /** For speech ([ChibiTts]) with either reader. */
+    @JvmField
+    val SPEECH = (SPEECH_LEXIBIT + SPEECH_YOMI).distinct()
 
     /** For recognition ([ChibiAsr]). */
     @JvmField
